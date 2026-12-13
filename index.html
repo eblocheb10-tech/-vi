@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>החלפת דמות בוידאו — שלב 1</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0d1017;
+      color: #f3f4f6;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #161b26;
+      border: 1px solid #262e40;
+      border-radius: 18px;
+      padding: 22px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.45rem; }
+    .sub { color: #9ca3af; font-size: 0.92rem; margin-bottom: 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: #10141d;
+      border: 1px dashed #334155;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1rem; color: #e2e8f0; }
+    .hint { font-size: 0.82rem; color: #94a3b8; margin-bottom: 12px; }
+    input[type="file"] {
+      width: 100%;
+      color: #cbd5e1;
+      font-size: 0.88rem;
+    }
+    video, img.preview {
+      width: 100%;
+      max-height: 230px;
+      object-fit: contain;
+      border-radius: 10px;
+      margin-top: 12px;
+      background: #080a0f;
+      display: none;
+    }
+    .status {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #1b2333;
+      color: #93c5fd;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+    .status.error {
+      background: #2f161e;
+      color: #fca5a5;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #3b82f6;
+      color: #fff;
+      font-size: 1.02rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>החלפת דמות בוידאו</h1>
+    <div class="sub">ממשק נקי להעלאת סרטון קצר (עד 40 שניות) ותמונת דמות חלופית</div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>1. סרטון מקור (עד 40 שניות)</h3>
+        <div class="hint">MP4 / MOV / WEBM</div>
+        <input type="file" id="videoInput" accept="video/*" />
+        <video id="videoPreview" controls playsinline></video>
+      </div>
+
+      <div class="card">
+        <h3>2. תמונת הדמות החלופית</h3>
+        <div class="hint">תמונה ברורה של הפנים (JPG / PNG)</div>
+        <input type="file" id="imageInput" accept="image/*" />
+        <img id="imagePreview" class="preview" alt="תצוגה מקדימה של הדמות" />
+      </div>
+    </div>
+
+    <div id="status" class="status">בחר סרטון של עד 40 שניות ותמונת דמות כדי להתחיל.</div>
+
+    <button id="processBtn" disabled>החלף דמות בסרטון (חיבור AI בשלב 2)</button>
+  </div>
+
+  <script>
+    const MAX_SECONDS = 40;
+    const videoInput = document.getElementById('videoInput');
+    const imageInput = document.getElementById('imageInput');
+    const videoPreview = document.getElementById('videoPreview');
+    const imagePreview = document.getElementById('imagePreview');
+    const statusEl = document.getElementById('status');
+    const processBtn = document.getElementById('processBtn');
+
+    let validVideo = false;
+    let validImage = false;
+
+    function updateState() {
+      processBtn.disabled = !(validVideo && validImage);
+      if (validVideo && validImage) {
+        statusEl.classList.remove('error');
+        statusEl.textContent = 'הסרטון והתמונה מוכנים! בשלב הבא נחבר את מנוע ה-AI להחלפת הדמות.';
+      }
+    }
+
+    videoInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const url = URL.createObjectURL(file);
+      videoPreview.src = url;
+
+      videoPreview.onloadedmetadata = () => {
+        const dur = videoPreview.duration;
+        if (dur > MAX_SECONDS) {
+          validVideo = false;
+          videoPreview.style.display = 'none';
+          videoInput.value = '';
+          statusEl.classList.add('error');
+          statusEl.textContent = `הסרטון ארוך מדי (${dur.toFixed(1)} שניות). ניתן להעלות עד ${MAX_SECONDS} שניות בלבד.`;
+          updateState();
+        } else {
+          validVideo = true;
+          videoPreview.style.display = 'block';
+          statusEl.classList.remove('error');
+          statusEl.textContent = `הסרטון נטען בהצלחה (${dur.toFixed(1)} שניות).`;
+          updateState();
+        }
+      };
+    };
+
+    imageInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      imagePreview.src = URL.createObjectURL(file);
+      imagePreview.style.display = 'block';
+      validImage = true;
+      updateState();
+    };
+
+    processBtn.onclick = () => {
+      alert('ממשק שלב 1 מוכן! בשלב 2 נחבר לכפתור הזה את שרת/מחברת ה-AI שמבצעת את ההחלפה בפועל.');
+    };
+  </script>
+</body>
+</html>
